@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="ms">
+    <link rel="manifest" href="/manifest.json">
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('/service-worker.js')
+            .then(registration => {
+              console.log('ServiceWorker registered: ', registration);
+            })
+            .catch(registrationError => {
+              console.log('ServiceWorker registration failed: ', registrationError);
+            });
+        });
+      }
+    </script>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EZ KOST</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6; /* Light gray background */
+        }
+        .container {
+            max-width: 900px;
+            margin: 2rem auto;
+            padding: 1.5rem;
+            background-color: #ffffff00;
+            border-radius: 0.75rem; /* rounded-xl */
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05); /* shadow-xl */
+        }
+        .section-title {
+            font-size: 1.5rem; /* text-2xl */
+            font-weight: 600; /* font-semibold */
+            color: #1f2937; /* gray-900 */
+            margin-bottom: 1rem;
+            border-bottom: 2px solid #e5e7eb; /* border-b-2 border-gray-200 */
+            padding-bottom: 0.5rem;
+        }
+        .input-group label {
+            font-weight: 500; /* font-medium */
+            color: #374151; /* gray-700 */
+            margin-bottom: 0.25rem;
+            display: block;
+        }
+        .input-field {
+            width: 100%;
+            padding: 0.625rem 1rem; /* p-2.5 px-4 */
+            border: 1px solid #d1d5db; /* border-gray-300 */
+            border-radius: 0.5rem; /* rounded-lg */
+            box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.05);
+            font-size: 1rem; /* text-base */
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .input-field:focus {
+            outline: none;
+            border-color: #6366f1; /* indigo-500 */
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2); /* ring-indigo-200 */
+        }
+        .btn-primary {
+            background-color: #4f46e5; /* indigo-600 */
+            color: #ffffff;
+            padding: 0.625rem 1rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .btn-primary:hover {
+            background-color: #4338ca; /* indigo-700 */
+        }
+        .btn-secondary {
+            background-color: #ef4444; /* red-500 */
+            color: #ffffff;
+            padding: 0.5rem 0.75rem;
+            border-radius: 0.375rem; /* rounded-md */
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            margin-left: 0.5rem;
+        }
+        .btn-secondary:hover {
+            background-color: #dc2626; /* red-600 */
+        }
+        .btn-gemini {
+            background-color: #0d9488; /* teal-600 */
+            color: #ffffff;
+            padding: 0.625rem 1rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+        .btn-gemini:hover {
+            background-color: #0f766e; /* teal-700 */
+        }
+        .summary-card {
+            background-color: #f9fafb; /* gray-50 */
+            border: 1px solid #e5e7eb; /* gray-200 */
+            border-radius: 0.75rem; /* rounded-xl */
+            padding: 1.5rem;
+            margin-top: 2rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+        .summary-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.5rem 0;
+            border-bottom: 1px dashed #e5e7eb;
+        }
+        .summary-item:last-child {
+            border-bottom: none;
+        }
+        .summary-item strong {
+            color: #1f2937;
+        }
+        .total-cost {
+            font-size: 1.25rem; /* text-xl */
+            font-weight: 700; /* font-bold */
+            color: #1f2937;
+        }
+        .recommended-price {
+            font-size: 1.5rem; /* text-2xl */
+            font-weight: 700; /* font-bold */
+            color: #059669; /* emerald-600 */
+            margin-top: 1rem;
+            text-align: center;
+        }
+        .error-message {
+            color: #ef4444; /* red-500 */
+            font-size: 0.875rem; /* text-sm */
+            margin-top: 0.25rem;
+        }
+        .loading-spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            border-top: 4px solid #0d9488; /* teal-600 */
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            .container {
+                margin: 1rem auto;
+                padding: 1rem;
+                border-radius: 0.5rem;
+            }
+            .section-title {
+                font-size: 1.25rem; /* text-xl */
+            }
+            .input-field {
+                padding: 0.5rem 0.75rem;
+                font-size: 0.95rem;
+            }
+            .btn-primary, .btn-secondary, .btn-gemini {
+                padding: 0.5rem 0.75rem;
+                font-size: 0.9rem;
+            }
+            .summary-item {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .summary-item span:first-child {
+                margin-bottom: 0.25rem;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 p-4">
+    <div class="container">
+        <h1 class="text-3xl font-bold text-center text-gray-800 mb-6">
+            EZ KOST Aplikasi Pengiraan Kos Produk
+        </h1>
+
+        <!-- Maklumat Produk -->
+        <div class="mb-8 p-6 bg-white rounded-lg shadow-md">
+            <h2 class="section-title">Maklumat Produk</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="input-group">
+                    <label for="productName">Nama Produk:</label>
+                    <input type="text" id="productName" class="input-field" placeholder="Masukkan nama produk" oninput="updateCalculations()">
+                </div>
+                <div class="input-group">
+                    <label for="estimatedProduction">Anggaran Unit Pengeluaran (Bulanan):</label>
+                    <input type="number" id="estimatedProduction" class="input-field" value="1000" min="1" oninput="updateCalculations()">
+                </div>
+            </div>
+        </div>
+
+        <!-- A. Kos Bahan Mentah Langsung -->
+        <div class="mb-8 p-6 bg-white rounded-lg shadow-md">
+            <h2 class="section-title">A. Kos Bahan Mentah Langsung</h2>
+            <div id="rawMaterialsContainer">
+                <!-- Row pertama -->
+                <div class="grid grid-cols-1 md:grid-cols-5 gap-4 mb-4 items-end raw-material-row">
+                    <div class="input-group">
+                        <label for="materialName-1">Nama Bahan:</label>
+                        <input type="text" id="materialName-1" class="input-field" placeholder="Fabrik" oninput="updateCalculations()">
+                    </div>
+                    <div class="input-group">
+                        <label for="materialQty-1">Kuantiti per Unit:</label>
+                        <input type="number" id="materialQty-1" class="input-field" value="1" min="0" step="0.01" oninput="updateCalculations()">
+                    </div>
+                    <div class="input-group">
+                        <label for="materialPrice-1">Harga per Unit (RM):</label>
+                        <input type="number" id="materialPrice-1" class="input-field" value="0" min="0" step="0.01" oninput="updateCalculations()">
+                    </div>
+                    <div class="input-group">
+                        <label for="materialDiscount-1">Diskaun (%):</label>
+                        <input type="number" id="materialDiscount-1" class="input-field" value="0" min="0" max="100" step="0.01" oninput="updateCalculations()">
+                    </div>
+                    <div class="flex justify-end md:justify-start">
+                        <button type="button" onclick="removeRow(this, 'raw-material-row')" class="btn-secondary">Padam</button>
+                    </div>
+                </div>
+            </div>
+            <button type="button" onclick="addRow('rawMaterialsContainer', 'raw-material-row')" class="btn-primary mt-4">Tambah Bahan Mentah</button>
+            <p class="text-right text-lg font-semibold mt-4 text-gray-800">
+                Jumlah Kos Bahan Mentah Langsung: <span id="totalRawMaterialCost">RM 0.00</span>
+            </p>
+        </div>
+
+        <!-- B. Kos Buruh Langsung -->
+        <div class="mb-8 p-6 bg-white rounded-lg shadow-md">
+            <h2 class="section-title">B. Kos Buruh Langsung</h2>
+            <div id="directLabourContainer">
+                <div class="grid grid-cols-1 md:grid-cols-5 gap-4 mb-4 items-end direct-labour-row">
+                    <div class="input-group">
+                        <label for="labourName-1">Jenis Buruh/Proses:</label>
+                        <input type="text" id="labourName-1" class="input-field" placeholder="Jahit" oninput="updateCalculations()">
+                    </div>
+                    <div class="input-group">
+                        <label for="labourTime-1">Masa per Unit (Jam):</label>
+                        <input type="number" id="labourTime-1" class="input-field" value="0" min="0" step="0.01" oninput="updateCalculations()">
+                    </div>
+                    <div class="input-group">
+                        <label for="labourRate-1">Kadar Gaji per Jam (RM):</label>
+                        <input type="number" id="labourRate-1" class="input-field" value="0" min="0" step="0.01" oninput="updateCalculations()">
+                    </div>
+                    <div class="col-span-2 flex justify-end md:justify-start">
+                        <button type="button" onclick="removeRow(this, 'direct-labour-row')" class="btn-secondary">Padam</button>
+                    </div>
+                </div>
+            </div>
+            <button type="button" onclick="addRow('directLabourContainer', 'direct-labour-row')" class="btn-primary mt-4">Tambah Buruh Langsung</button>
+            <p class="text-right text-lg font-semibold mt-4 text-gray-800">
+                Jumlah Kos Buruh Langsung: <span id="totalDirectLabourCost">RM 0.00</span>
+            </p>
+        </div>
+
+        <!-- C. Kos Overhed Kilang -->
+        <div class="mb-8 p-6 bg-white rounded-lg shadow-md">
+            <h2 class="section-title">C. Kos Overhed Kilang</h2>
+            <div id="factoryOverheadContainer">
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4 items-end factory-overhead-row">
+                    <div class="input-group">
+                        <label for="overheadName-1">Item Overhed:</label>
+                        <input type="text" id="overheadName-1" class="input-field" placeholder="Sewa Kilang" oninput="updateCalculations()">
+                    </div>
+                    <div class="input-group">
+                        <label for="overheadCost-1">Kos Bulanan (RM):</label>
+                        <input type="number" id="overheadCost-1" class="input-field" value="0" min="0" step="0.01" oninput="updateCalculations()">
+                    </div>
+                    <div class="col-span-2 flex justify-end md:justify-start">
+                        <button type="button" onclick="removeRow(this, 'factory-overhead-row')" class="btn-secondary">Padam</button>
+                    </div>
+                </div>
+            </div>
+            <button type="button" onclick="addRow('factoryOverheadContainer', 'factory-overhead-row')" class="btn-primary mt-4">Tambah Overhed Kilang</button>
+            <p class="text-right text-lg font-semibold mt-4 text-gray-800">
+                Jumlah Kos Overhed Kilang (per Unit): <span id="totalFactoryOverheadCost">RM 0.00</span>
+            </p>
+        </div>
+
+        <!-- D. Kos Pentadbiran & Jualan -->
+        <div class="mb-8 p-6 bg-white rounded-lg shadow-md">
+            <h2 class="section-title">D. Kos Pentadbiran & Jualan</h2>
+            <div id="adminSalesContainer">
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4 items-end admin-sales-row">
+                    <div class="input-group">
+                        <label for="adminSalesName-1">Item Kos:</label>
+                        <input type="text" id="adminSalesName-1" class="input-field" placeholder="Gaji Pentadbir" oninput="updateCalculations()">
+                    </div>
+                    <div class="input-group">
+                        <label for="adminSalesCost-1">Kos Bulanan (RM):</label>
+                        <input type="number" id="adminSalesCost-1" class="input-field" value="0" min="0" step="0.01" oninput="updateCalculations()">
+                    </div>
+                    <div class="col-span-2 flex justify-end md:justify-start">
+                        <button type="button" onclick="removeRow(this, 'admin-sales-row')" class="btn-secondary">Padam</button>
+                    </div>
+                </div>
+            </div>
+            <button type="button" onclick="addRow('adminSalesContainer', 'admin-sales-row')" class="btn-primary mt-4">Tambah Kos Pentadbiran & Jualan</button>
+            <p class="text-right text-lg font-semibold mt-4 text-gray-800">
+                Jumlah Kos Pentadbiran & Jualan (per Unit): <span id="totalAdminSalesCost">RM 0.00</span>
+            </p>
+        </div>
+
+       
+
+        <!-- Ringkasan Kos -->
+        <div class="summary-card">
+            <h2 class="section-title">Ringkasan Kos & Penentuan Harga</h2>
+            <div class="mb-4">
+                <div class="input-group mb-4">
+                    <label for="profitMargin">Margin Keuntungan Dikehendaki (%):</label>
+                    <input type="number" id="profitMargin" class="input-field" value="20" min="0" max="100" step="0.01" oninput="updateCalculations()">
+                </div>
+                <div class="input-group mb-4">
+                    <label for="salesTax">Cukai Jualan/GST/SST (%):</label>
+                    <input type="number" id="salesTax" class="input-field" value="0" min="0" max="100" step="0.01" oninput="updateCalculations()">
+                </div>
+            </div>
+
+            <div class="summary-item"><span>Kos Bahan Mentah Langsung:</span><span id="summaryRawMaterial">RM 0.00</span></div>
+            <div class="summary-item"><span>Kos Buruh Langsung:</span><span id="summaryDirectLabour">RM 0.00</span></div>
+            <div class="summary-item"><span>Kos Overhed Kilang (per Unit):</span><span id="summaryFactoryOverhead">RM 0.00</span></div>
+            <div class="summary-item total-cost"><strong>Jumlah Kos Pengeluaran:</strong><strong id="summaryManufacturingCost">RM 0.00</strong></div>
+            <div class="summary-item mt-4"><span>Kos Pentadbiran & Jualan (per Unit):</span><span id="summaryAdminSales">RM 0.00</span></div>
+            <div class="summary-item total-cost"><strong>Jumlah Kos (Total Cost per Unit):</strong><strong id="summaryTotalCost">RM 0.00</strong></div>
+
+            <p class="recommended-price">Harga Jualan Disyorkan (Sebelum Cukai): <span id="recommendedSellingPrice">RM 0.00</span></p>
+            <p class="recommended-price">Harga Jualan Disyorkan (Termasuk Cukai): <span id="recommendedSellingPriceWithTax">RM 0.00</span></p>
+        </div>
+    </div>
+    <script>
+        let rowCounters = {
+            'raw-material-row': 1,
+            'direct-labour-row': 1,
+            'factory-overhead-row': 1,
+            'admin-sales-row': 1
+        };
+
+        // Tambah baris baru
+        function addRow(containerId, rowClass) {
+            const container = document.getElementById(containerId);
+            rowCounters[rowClass]++;
+            const newIndex = rowCounters[rowClass];
+
+            let newRowHtml = '';
+            if (rowClass === 'raw-material-row') {
+                newRowHtml = `
+                    <div class="grid grid-cols-1 md:grid-cols-5 gap-4 mb-4 items-end ${rowClass}">
+                        <div class="input-group">
+                            <label for="materialName-${newIndex}">Nama Bahan:</label>
+                            <input type="text" id="materialName-${newIndex}" class="input-field" placeholder="Bahan Baru" oninput="updateCalculations()">
+                        </div>
+                        <div class="input-group">
+                            <label for="materialQty-${newIndex}">Kuantiti per Unit:</label>
+                            <input type="number" id="materialQty-${newIndex}" class="input-field" value="0" min="0" step="0.01" oninput="updateCalculations()">
+                        </div>
+                        <div class="input-group">
+                            <label for="materialPrice-${newIndex}">Harga per Unit (RM):</label>
+                            <input type="number" id="materialPrice-${newIndex}" class="input-field" value="0" min="0" step="0.01" oninput="updateCalculations()">
+                        </div>
+                        <div class="input-group">
+                            <label for="materialDiscount-${newIndex}">Diskaun (%):</label>
+                            <input type="number" id="materialDiscount-${newIndex}" class="input-field" value="0" min="0" max="100" step="0.01" oninput="updateCalculations()">
+                        </div>
+                        <div class="flex justify-end md:justify-start">
+                            <button type="button" onclick="removeRow(this, '${rowClass}')" class="btn-secondary">Padam</button>
+                        </div>
+                    </div>`;
+            } else if (rowClass === 'direct-labour-row') {
+                newRowHtml = `
+                    <div class="grid grid-cols-1 md:grid-cols-5 gap-4 mb-4 items-end ${rowClass}">
+                        <div class="input-group">
+                            <label for="labourName-${newIndex}">Jenis Buruh/Proses:</label>
+                            <input type="text" id="labourName-${newIndex}" class="input-field" placeholder="Proses Baru" oninput="updateCalculations()">
+                        </div>
+                        <div class="input-group">
+                            <label for="labourTime-${newIndex}">Masa per Unit (Jam):</label>
+                            <input type="number" id="labourTime-${newIndex}" class="input-field" value="0" min="0" step="0.01" oninput="updateCalculations()">
+                        </div>
+                        <div class="input-group">
+                            <label for="labourRate-${newIndex}">Kadar Gaji per Jam (RM):</label>
+                            <input type="number" id="labourRate-${newIndex}" class="input-field" value="0" min="0" step="0.01" oninput="updateCalculations()">
+                        </div>
+                        <div class="col-span-2 flex justify-end md:justify-start">
+                            <button type="button" onclick="removeRow(this, '${rowClass}')" class="btn-secondary">Padam</button>
+                        </div>
+                    </div>`;
+            } else if (rowClass === 'factory-overhead-row') {
+                newRowHtml = `
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4 items-end ${rowClass}">
+                        <div class="input-group">
+                            <label for="overheadName-${newIndex}">Item Overhed:</label>
+                            <input type="text" id="overheadName-${newIndex}" class="input-field" placeholder="Overhed Baru" oninput="updateCalculations()">
+                        </div>
+                        <div class="input-group">
+                            <label for="overheadCost-${newIndex}">Kos Bulanan (RM):</label>
+                            <input type="number" id="overheadCost-${newIndex}" class="input-field" value="0" min="0" step="0.01" oninput="updateCalculations()">
+                        </div>
+                        <div class="col-span-2 flex justify-end md:justify-start">
+                            <button type="button" onclick="removeRow(this, '${rowClass}')" class="btn-secondary">Padam</button>
+                        </div>
+                    </div>`;
+            } else if (rowClass === 'admin-sales-row') {
+                newRowHtml = `
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4 items-end ${rowClass}">
+                        <div class="input-group">
+                            <label for="adminSalesName-${newIndex}">Item Kos:</label>
+                            <input type="text" id="adminSalesName-${newIndex}" class="input-field" placeholder="Kos Baru" oninput="updateCalculations()">
+                        </div>
+                        <div class="input-group">
+                            <label for="adminSalesCost-${newIndex}">Kos Bulanan (RM):</label>
+                            <input type="number" id="adminSalesCost-${newIndex}" class="input-field" value="0" min="0" step="0.01" oninput="updateCalculations()">
+                        </div>
+                        <div class="col-span-2 flex justify-end md:justify-start">
+                            <button type="button" onclick="removeRow(this, '${rowClass}')" class="btn-secondary">Padam</button>
+                        </div>
+                    </div>`;
+            }
+            container.insertAdjacentHTML('beforeend', newRowHtml);
+            updateCalculations();
+        }
+
+        // Buang baris
+        function removeRow(button, rowClass) {
+            const row = button.closest(`.${rowClass}`);
+            if (row) {
+                row.remove();
+                updateCalculations();
+            }
+        }
+
+        // Fungsi kiraan utama
+        function updateCalculations() {
+            let totalRawMaterialCost = 0;
+            let totalDirectLabourCost = 0;
+            let totalFactoryOverheadCostMonthly = 0;
+            let totalAdminSalesCostMonthly = 0;
+
+            const estimatedProduction = parseFloat(document.getElementById('estimatedProduction').value) || 0;
+            const profitMargin = parseFloat(document.getElementById('profitMargin').value) / 100 || 0;
+            const salesTax = parseFloat(document.getElementById('salesTax').value) / 100 || 0;
+
+            // Kos Bahan Mentah
+            document.querySelectorAll('.raw-material-row').forEach(row => {
+                const qty = parseFloat(row.querySelector('[id^="materialQty-"]').value) || 0;
+                const price = parseFloat(row.querySelector('[id^="materialPrice-"]').value) || 0;
+                const discount = parseFloat(row.querySelector('[id^="materialDiscount-"]').value) / 100 || 0;
+                totalRawMaterialCost += qty * price * (1 - discount);
+            });
+
+            // Kos Buruh
+            document.querySelectorAll('.direct-labour-row').forEach(row => {
+                const time = parseFloat(row.querySelector('[id^="labourTime-"]').value) || 0;
+                const rate = parseFloat(row.querySelector('[id^="labourRate-"]').value) || 0;
+                totalDirectLabourCost += time * rate;
+            });
+
+            // Overhed Kilang
+            document.querySelectorAll('.factory-overhead-row').forEach(row => {
+                totalFactoryOverheadCostMonthly += parseFloat(row.querySelector('[id^="overheadCost-"]').value) || 0;
+            });
+
+            // Pentadbiran & Jualan
+            document.querySelectorAll('.admin-sales-row').forEach(row => {
+                totalAdminSalesCostMonthly += parseFloat(row.querySelector('[id^="adminSalesCost-"]').value) || 0;
+            });
+
+            // Per unit
+            const factoryOverheadPerUnit = estimatedProduction > 0 ? totalFactoryOverheadCostMonthly / estimatedProduction : 0;
+            const adminSalesPerUnit = estimatedProduction > 0 ? totalAdminSalesCostMonthly / estimatedProduction : 0;
+
+            const manufacturingCost = totalRawMaterialCost + totalDirectLabourCost + factoryOverheadPerUnit;
+            const totalCostPerUnit = manufacturingCost + adminSalesPerUnit;
+
+            // Harga disyorkan
+            const recommendedSellingPrice = profitMargin < 1 ? totalCostPerUnit / (1 - profitMargin) : totalCostPerUnit;
+            const recommendedSellingPriceWithTax = recommendedSellingPrice * (1 + salesTax);
+
+            // Update UI
+            document.getElementById('totalRawMaterialCost').textContent = `RM ${totalRawMaterialCost.toFixed(2)}`;
+            document.getElementById('totalDirectLabourCost').textContent = `RM ${totalDirectLabourCost.toFixed(2)}`;
+            document.getElementById('totalFactoryOverheadCost').textContent = `RM ${factoryOverheadPerUnit.toFixed(2)}`;
+            document.getElementById('totalAdminSalesCost').textContent = `RM ${adminSalesPerUnit.toFixed(2)}`;
+
+            document.getElementById('summaryRawMaterial').textContent = `RM ${totalRawMaterialCost.toFixed(2)}`;
+            document.getElementById('summaryDirectLabour').textContent = `RM ${totalDirectLabourCost.toFixed(2)}`;
+            document.getElementById('summaryFactoryOverhead').textContent = `RM ${factoryOverheadPerUnit.toFixed(2)}`;
+            document.getElementById('summaryManufacturingCost').textContent = `RM ${manufacturingCost.toFixed(2)}`;
+            document.getElementById('summaryAdminSales').textContent = `RM ${adminSalesPerUnit.toFixed(2)}`;
+            document.getElementById('summaryTotalCost').textContent = `RM ${totalCostPerUnit.toFixed(2)}`;
+            document.getElementById('recommendedSellingPrice').textContent = `RM ${recommendedSellingPrice.toFixed(2)}`;
+            document.getElementById('recommendedSellingPriceWithTax').textContent = `RM ${recommendedSellingPriceWithTax.toFixed(2)}`;
+        }
+
+        // Gemini API untuk auto-generate penerangan produk
+        async function generateProductDescription() {
+            const productName = document.getElementById('productName').value;
+            const productPrompt = document.getElementById('productDescriptionPrompt').value;
+            const generatedDescriptionTextArea = document.getElementById('generatedDescription');
+            const generateButton = document.getElementById('generateDescriptionBtn');
+            const loadingSpinner = document.getElementById('loadingSpinner');
+
+            if (!productName.trim()) {
+                generatedDescriptionTextArea.value = "Sila masukkan Nama Produk.";
+                return;
+            }
+
+            generateButton.disabled = true;
+            loadingSpinner.classList.remove('hidden');
+            generatedDescriptionTextArea.value = "Menjana penerangan produk...";
+
+            let prompt = `Jana penerangan produk ringkas & menarik untuk "${productName}".`;
+            if (productPrompt.trim()) prompt += ` Tambahan: "${productPrompt}".`;
+
+            const payload = { contents: [{ role: "user", parts: [{ text: prompt }] }] };
+            const apiKey = ""; // masukkan API key Gemini anda di sini
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`;
+
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const result = await response.json();
+                if (result.candidates && result.candidates[0].content.parts[0].text) {
+                    generatedDescriptionTextArea.value = result.candidates[0].content.parts[0].text;
+                } else {
+                    generatedDescriptionTextArea.value = "Maaf, tidak dapat menjana penerangan.";
+                }
+            } catch (error) {
+                generatedDescriptionTextArea.value = "Ralat semasa menghubungi Gemini API.";
+            } finally {
+                generateButton.disabled = false;
+                loadingSpinner.classList.add('hidden');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', updateCalculations);
+        const estimatedProductionInput = document.getElementById('estimatedProduction');
+        estimatedProductionInput.insertAdjacentHTML('afterend', '<p class="error-message"></p>');
+    </script>
+</body>
+</html>
